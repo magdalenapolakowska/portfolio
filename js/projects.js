@@ -83,6 +83,65 @@ function drawSystem(c, r, p, t) {
   }
 }
 
+/* StillwaterUI: a calm dashboard assembling itself, its revenue line drawing in */
+function drawDash(c, r, p, t) {
+  var i;
+  c.fillStyle = p.bg; c.fillRect(0, 0, 640, 480);
+  // the app window
+  c.fillStyle = p.paper; rr(c, 24, 24, 592, 432, 14); c.fill();
+  c.strokeStyle = p.line; c.lineWidth = 1.5; rr(c, 24, 24, 592, 432, 14); c.stroke();
+  // sidebar: the selected page moves down the list
+  c.strokeStyle = p.line; c.beginPath(); c.moveTo(144, 24); c.lineTo(144, 456); c.stroke();
+  c.fillStyle = p.accent; rr(c, 40, 44, 18, 18, 5); c.fill(); bar(c, 66, 50, 56, p.ink);
+  var cur = Math.floor(t / 2.6) % 5;
+  for (i = 0; i < 5; i++) {
+    var y = 88 + i * 34;
+    if (i === cur) { c.globalAlpha = 0.16; c.fillStyle = p.accent; rr(c, 34, y - 10, 100, 26, 7); c.fill(); c.globalAlpha = 1; }
+    bar(c, 46, y, 10, i === cur ? p.accent : p.line);
+    bar(c, 64, y, 44 + ((i * 17) % 26), i === cur ? p.accent : p.line);
+  }
+  // three key figures
+  for (i = 0; i < 3; i++) {
+    var x = 164 + i * 148;
+    c.strokeStyle = p.line; c.lineWidth = 1.5; rr(c, x, 44, 136, 76, 10); c.stroke();
+    bar(c, x + 14, 58, 64, p.line);
+    c.fillStyle = p.ink; rr(c, x + 14, 74, 54 + ((i * 23) % 30), 16, 4); c.fill();
+    c.fillStyle = i === 2 ? p.hot : p.accent; rr(c, x + 14, 100, 30, 6, 3); c.fill();
+  }
+  // the revenue chart: last year dashed, this year drawing in
+  var cx = 164, cy = 136, cw = 432, ch = 196;
+  c.strokeStyle = p.line; c.lineWidth = 1.5; rr(c, cx, cy, cw, ch, 10); c.stroke();
+  c.lineWidth = 1; c.globalAlpha = 0.7;
+  for (i = 1; i < 4; i++) { c.beginPath(); c.moveTo(cx + 16, cy + i * 44 + 12); c.lineTo(cx + cw - 16, cy + i * 44 + 12); c.stroke(); }
+  c.globalAlpha = 1;
+  var n = 12, now = [], prev = [], v = 0.25, w = 0.12;
+  for (i = 0; i < n; i++) {
+    v += 0.03 + r() * 0.045; w += 0.02 + r() * 0.02;
+    var px = cx + 24 + i * (cw - 48) / (n - 1);
+    now.push([px, cy + ch - 22 - v * (ch - 50)]); prev.push([px, cy + ch - 22 - w * (ch - 50)]);
+  }
+  c.setLineDash([6, 5]); c.strokeStyle = p.ink; c.globalAlpha = 0.45; c.lineWidth = 2;
+  c.beginPath(); prev.forEach(function (q, k) { if (k) c.lineTo(q[0], q[1]); else c.moveTo(q[0], q[1]); }); c.stroke();
+  c.setLineDash([]); c.globalAlpha = 1;
+  var prog = Math.min(1, (t % 7) / 3.2), upTo = prog * (n - 1), last = now[0];
+  c.strokeStyle = p.accent; c.lineWidth = 3.5; c.lineJoin = 'round'; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(now[0][0], now[0][1]);
+  for (i = 1; i <= Math.ceil(upTo); i++) {
+    var f = Math.min(1, upTo - (i - 1)), a = now[i - 1], b = now[i];
+    last = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]; c.lineTo(last[0], last[1]);
+  }
+  c.stroke();
+  c.fillStyle = p.paper; c.beginPath(); c.arc(last[0], last[1], 7, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = p.accent; c.lineWidth = 3; c.stroke();
+  // signups by channel
+  c.strokeStyle = p.line; c.lineWidth = 1.5; rr(c, 164, 348, 432, 92, 10); c.stroke();
+  for (i = 0; i < 4; i++) {
+    var full = 340 - i * 62, grow = 0.85 + 0.15 * sway(Math.sin(t * 0.9 + i));
+    c.fillStyle = p.line; rr(c, 180, 362 + i * 18, 400, 8, 4); c.fill();
+    c.globalAlpha = 1 - i * 0.18; c.fillStyle = p.accent; rr(c, 180, 362 + i * 18, full * grow, 8, 4); c.fill(); c.globalAlpha = 1;
+  }
+}
+
 /* InTeam: companies on the left, students on the right, and the matches between them */
 function drawMatch(c, r, p, t) {
   var n = 6, i, k, L = [], S = [], apps = [];
@@ -147,6 +206,7 @@ function drawThumbs(t) {
     c.setTransform(1, 0, 0, 1, 0, 0); c.setLineDash([]); c.lineDashOffset = 0; c.globalAlpha = 1; c.lineCap = 'butt';
     c.clearRect(0, 0, 640, 480);
     if (card.dataset.kind === 'system') drawSystem(c, r, pal, t);
+    else if (card.dataset.kind === 'dashboard') drawDash(c, r, pal, t);
     else drawMatch(c, r, pal, t);
   });
 }
